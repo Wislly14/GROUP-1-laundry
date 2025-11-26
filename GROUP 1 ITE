@@ -1,0 +1,250 @@
+import json 
+import random
+from datetime import datetime, timedelta
+from dateutil.relativedelta import relativedelta
+import os
+def time(a, b, c):
+    current = datetime.now()
+    timeup = current + timedelta(hours = a, minutes = b, seconds = c)
+    return timeup.strftime("%H:%M:%S")
+def output(kg, price, cost,vat, duration, serial, date):
+    print("----------------------------------------")
+    print("           GROUP 1's LAUNDRY            ")
+    print("----------------------------------------")
+    print(f"Date & Time:     {date}")
+    print(f"Serial Number:   {serial}")
+    print("")
+    print("")
+    print(f"Laundry Weight:  {kg}kg")
+    print(f"Price Per KG:    {price}₱")
+    print("----------------------------------------")
+    print(f"Initial Cost:    {cost}₱")
+    print(f"Vat 12%:         {vat}")
+    print("----------------------------------------")
+    print(f"Total cost:      {cost + vat}")
+    print("----------------------------------------")
+    print(f"Your Laundry will be finished at {duration}")
+    print("Thank you for using our service!")
+    print("-----------------RECEPT-----------------")
+def sorter(a, b):
+    while True:
+        removed = False
+        for i in a:
+            c = datetime.strptime(i["Date"], "%Y-%m-%d %H:%M:%S")
+            if c < b:
+                a.remove(i)
+                removed = True  
+                break         
+        if removed != True:       
+            break
+    return a
+
+while True:
+    try:
+        with open("machines", "r") as file1:
+            used_up = json.load(file1)
+            delete1 = datetime.now() - relativedelta(hour=1)
+            used_up = sorter(used_up, delete1)    
+    except FileNotFoundError: 
+        used_up = []
+
+    try:
+        with open("record", "r") as file2:
+            record = json.load(file2)
+            delete2 = datetime.now() - relativedelta(months=3)
+            record = sorter(record, delete2)
+    except FileNotFoundError:
+        record = []
+
+    used = 0
+    usage = 0
+    for i in used_up:
+        usage += i['used']
+    used += usage
+    if used < 0:
+        used = 0
+    machines = 10 - used
+    price = 30
+    cost = 0
+    kg = 0
+    numbers = []
+    duration = time(0,0,0)
+    numbers = []
+    serial = "" 
+    for i in range(10):
+        a = random.randint(1,100)
+        numbers.append(a)
+    for i in numbers:
+        b = str(i)
+        serial = serial + b
+    while True:
+            print("======================")
+            print(f"Space: {machines * 10}kg")
+            print("======================")
+            try:
+                ans = int(input("1: Print Reciept\n2: Unload Machines\n3: Check Record \n4: Record Search\n5: Remove from Record\n6: Exit\n======================\nEnter Number: "))
+                print("======================")
+                if ans == 1:
+                    while True:
+                        try:
+                            print(f"Space: {machines * 10}kg")
+                            print("======================")
+                            kg = float(input(f"Enter the weight of the laundry in kg: "))
+                            cost = kg * price
+                            if kg % 10 == 0:
+                                used = kg // 10
+                            else:
+                                used = (kg // 10) + 1
+                            if used <= 0:
+                                print("-----------------------------------------")
+                                print("             Invalid input               ")
+                                print("-----------------------------------------")
+                                break
+                            elif used <= machines:
+                                kg = round(kg,2)
+                                cost = round(cost,2)
+                                vat = cost * 0.12
+                                total = vat + cost
+                                duration = time(1, 0, 0)
+                                temp_date = datetime.now()
+                                date = temp_date.strftime("%Y-%m-%d %H:%M:%S")
+                                used_info = {"Duration":duration, "used":used, "Date":date}
+                                used_up.append(used_info)
+                                with open("machines", "w") as file1:
+                                    json.dump(used_up, file1)
+                                user_info = {"Weight":kg, "Cost":cost, "Date":date, "Serial":serial, "Vat":vat, "Total":total}
+                                record.append(user_info)
+                                with open("record", "w") as file2:
+                                    json.dump(record, file2)
+                                print("")
+                                print("")
+                                output(kg, price, cost, vat, duration, serial, date)
+                                print("")
+                                print("")
+                                break
+                            else:
+                                print("-----------------------------------------")
+                                print(f"Currently we can only cater up to 100kg.")
+                                print(f"            free left: {machines * 10}Kg")
+                                print("-----------------------------------------")
+                                break
+                        except ValueError:
+                                print("-----------------------------------------")
+                                print("             Invalid input               ")
+                                print("-----------------------------------------")
+                    break
+                elif ans == 2:
+                    while True:
+                        print(f"Machines currently in use: {int(used)}")
+                        print("======================")
+                        try:
+                            free = int(input("Enter the number of machines, enter (0) to exit: "))
+                            if free == 0:
+                                print("-----------------------------------------")
+                                break
+                            elif free > 10:
+                                print("-----------------------------------------")
+                                print("    Currently, we only own 10 machines   ")
+                                print("-----------------------------------------")
+                            elif free > used:
+                                print("-----------------------------------------")
+                                print(f"     Less than {free} machines are in use")
+                                print("-----------------------------------------")
+                            elif free < 0:
+                                raise ValueError
+                            else:
+                                used = 0
+                                used -= free
+                                duration = time(0, 0, 0)
+                                temp_date = datetime.now()
+                                date = temp_date.strftime("%Y-%m-%d %H:%M:%S")
+                                used_info = {"Duration":duration, "used":used, "Date":date}
+                                used_up.append(used_info)
+                                with open("machines", "w") as file1:
+                                    json.dump(used_up, file1)
+                                print("-----------------------------------------")
+                                print(f"   {free} machine(s) have been freed up    ")
+                                print("-----------------------------------------")
+                                break
+                        except ValueError:
+                            print("-----------------------------------------")
+                            print("             Invalid input               ")
+                            print("-----------------------------------------")
+                    break
+                elif ans == 3:
+                    if len(record) == 0:
+                        print("-----------------------------------------")
+                        print("                No record               ")
+                        print("-----------------------------------------")
+                    else:
+                        print("-----------------------------------------")
+                        for i in record:
+                            print(f"Weight:         {i['Weight']}KG")
+                            print(f"Initial Cost:   {i["Cost"]}₱")
+                            print(f"Date:           {i["Date"]}")
+                            print(f"Serial:         {i["Serial"]}")
+                            print(f"VAT:            {i["Vat"]}")
+                            print(f"Total Cost:     {i["Total"]}")
+                            print("-----------------------------------------")     
+                    break
+                elif ans == 4:
+                    search = input("Enter Serial Number: ").strip()
+                    for i in record:
+                        if search == i["Serial"]:
+
+                            print("---------------Record Found--------------")
+                            print(f"Weight:         {i['Weight']}KG")
+                            print(f"Initial Cost:   {i["Cost"]}₱")
+                            print(f"Date:           {i["Date"]}")
+                            print(f"Serial:         {i["Serial"]}")
+                            print(f"VAT:            {i["Vat"]}")
+                            print(f"Total Cost:     {i["Total"]}")
+                            print("-----------------------------------------")
+                            break
+                    else:
+                        print("-----------------------------------------")
+                        print("            Record Not Found             ")
+                        print("-----------------------------------------")
+
+                elif ans == 5:
+                    password = input("Enter Password: ")
+                    if password != "admin123":
+                        print("-----------------------------------------")
+                        print("          Incorrect Password!!           ")
+                        print("-----------------------------------------")
+                        break
+                    print("Logged in")
+                    remove = input("Enter Serial Number: ").strip()
+                    b = 0
+                    for i in record:
+                        if remove == i["Serial"]:
+                            record.remove(i)
+                            used_up.pop(b)
+                            with open("record", "w") as file2:
+                                    json.dump(record, file2)
+                            with open("machines", "w") as file1:
+                                json.dump(used_up, file1)
+                            print("Files are located at: ",os.getcwd())
+                            print("-----------------------------------------")
+                            print(f"Record with serial: {remove}")
+                            print("            has been removed             ")
+                            print("-----------------------------------------")
+                            break
+                        b += 1
+                    else:
+                        print("-----------------------------------------")
+                        print("            Record Not Found             ")
+                        print("-----------------------------------------")
+                elif ans == 6:
+                    print("-----------------------------------------")
+                    print("                  EXIT                   ")
+                    print("-----------------------------------------")
+                    exit()
+                else:
+                    print("-----------------------------------------")
+                    print("         Pick between the options        ")
+                    print("-----------------------------------------")
+            except ValueError:
+                print("-----------------------------------------")
+                print("             Invalid input               ")
+                print("-----------------------------------------")
